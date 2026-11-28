@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+# =============================================================================
+# Name:        llmu (llm up)
+# Description: Starts all local AI infrastructure.
+# Dependencies: Docker, Docker Compose, systemd
+# Usage:       llmu
+# =============================================================================
+
+set -euo pipefail
+
+# Ensure Docker is running
+if ! systemctl is-active --quiet docker; then
+    echo "Starting Docker..."
+
+    if ! sudo systemctl start docker; then
+        echo "ERROR: Failed to start Docker." >&2
+        exit 1
+    fi
+fi
+
+# Docker Compose project directories
+projects=(
+    "$HOME/dev/local-llm/llama.cpp"
+    "$HOME/dev/local-llm/searxng"
+    "$HOME/dev/local-llm/open-terminal"
+    "$HOME/dev/local-llm/kokoro"
+    "$HOME/dev/local-llm/open-webui"
+    "$HOME/dev/local-llm/comfy-ui"
+)
+
+# Start Docker Compose projects
+for project in "${projects[@]}"; do
+    echo "Starting $(basename "$project")..."
+
+    if ! sudo docker compose --project-directory "$project" up -d --no-recreate --wait --wait-timeout 60; then
+        echo "ERROR: Failed to start $(basename "$project")." >&2
+        exit 1
+    fi
+done
+
+echo "All services started successfully."
+
+# Check containers status
+sudo docker ps

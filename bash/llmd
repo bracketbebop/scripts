@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+
+# =============================================================================
+# Name:        llmd (llm down)
+# Description: Stops all of local AI infrastructure.
+# Dependencies: Docker, Docker Compose, systemd
+# Usage:       llmd
+# =============================================================================
+#
+set -euo pipefail
+
+# Docker Compose project directories
+projects=(
+    "$HOME/dev/local-llm/llama.cpp"
+    "$HOME/dev/local-llm/searxng"
+    "$HOME/dev/local-llm/open-terminal"
+    "$HOME/dev/local-llm/kokoro"
+    "$HOME/dev/local-llm/open-webui"
+    "$HOME/dev/local-llm/comfy-ui"
+)
+
+# Stop each project
+for project in "${projects[@]}"; do
+    echo "Stopping $(basename "$project")..."
+
+    if ! sudo docker compose --project-directory "$project" stop; then
+        echo "ERROR: Failed to stop $(basename "$project")." >&2
+        exit 1
+    fi
+done
+
+echo "All services stopped successfully."
+
+sudo docker ps
